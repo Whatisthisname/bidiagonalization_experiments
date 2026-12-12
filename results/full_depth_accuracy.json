@@ -26,7 +26,8 @@
      "bidiag_autodiff_noreortho",
      "bidiag_autodiff",
      "bidiag_adjoint_noreproj",
-     "bidiag_adjoint"
+     "bidiag_adjoint",
+     "arnoldi_augmented"
     ]
    },
    "toeplitz": {
@@ -59,7 +60,8 @@
      "bidiag_autodiff_noreortho",
      "bidiag_autodiff",
      "bidiag_adjoint_noreproj",
-     "bidiag_adjoint"
+     "bidiag_adjoint",
+     "arnoldi_augmented"
     ]
    },
    "toeplitz_reconstruction": {
@@ -408,6 +410,78 @@
    "method": "bidiag_adjoint",
    "n": 37,
    "error": 2.3960595284607343e-16
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 4,
+   "error": 1.5745895881870004e-16
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 7,
+   "error": 8.32712772577558e-17
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 10,
+   "error": 1.644933744093222e-16
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 13,
+   "error": 2.9900203895631223e-16
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 16,
+   "error": 9.432046396546455e-17
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 19,
+   "error": 2.584342286323335e-16
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 22,
+   "error": 1.1384929986543578e-16
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 25,
+   "error": 1.002951777182933e-15
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 28,
+   "error": 2.9159516688722106e-16
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 31,
+   "error": 1.7620598966986424e-16
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 34,
+   "error": 1.2850234687305278e-15
+  },
+  {
+   "experiment": "normal",
+   "method": "arnoldi_augmented",
+   "n": 37,
+   "error": 2.448904299250271e-16
   },
   {
    "experiment": "toeplitz",
@@ -864,6 +938,120 @@
    "method": "bidiag_adjoint",
    "n": 40,
    "error": 1.787186931778706e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 4,
+   "error": 5.245382439511559e-08
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 6,
+   "error": 7.417097691586605e-08
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 8,
+   "error": 1.8205938090432028e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 10,
+   "error": 5.504645059772884e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 12,
+   "error": 4.41358821490212e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 14,
+   "error": 1.6014426762467338e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 16,
+   "error": 1.698845579767294e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 18,
+   "error": 1.8068442386720562e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 20,
+   "error": 1.3656199371325783e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 22,
+   "error": 2.9563892667283653e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 24,
+   "error": 2.959825167181407e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 26,
+   "error": 4.4691273615171667e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 28,
+   "error": 4.898766974292812e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 30,
+   "error": 6.210423748598259e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 32,
+   "error": 5.057858288637362e-06
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 34,
+   "error": 3.4664375903048494e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 36,
+   "error": 2.9283788194334193e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 38,
+   "error": 2.2469151872428483e-07
+  },
+  {
+   "experiment": "toeplitz",
+   "method": "arnoldi_augmented",
+   "n": 40,
+   "error": 1.927959658587497e-07
   },
   {
    "experiment": "toeplitz_reconstruction",

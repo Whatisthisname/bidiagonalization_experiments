@@ -63,14 +63,15 @@ def full_depth_accuracy():
     for ax, (name, title) in zip(axes, (("normal", "Random normal, float64"), ("toeplitz", "Toeplitz, float32"))):
         for method in experiments[name]["methods"]:
             rows = select(results["records"], experiment=name, method=method)
-            plot_style.plot(ax, [r["n"] for r in rows], clip_failures([r["error"] for r in rows]), method)
+            style = {"linestyle": ":"} if method == "arnoldi_augmented" else {}
+            plot_style.plot(ax, [r["n"] for r in rows], clip_failures([r["error"] for r in rows]), method, **style)
         ax.set_yscale("log")
         ax.set_title(title)
         ax.set_xlabel(r"Matrix size $n$ (depth $k = n$)")
     mark_failure_ceiling(axes[0], experiments["normal"]["ns"][0])
     axes[1].axhline(FAILURE_CEILING, **REFERENCE_LINE)
     axes[0].set_ylabel("Gradient error")
-    plot_style.figure_legend(fig, axes[0], ncols=4)
+    plot_style.figure_legend(fig, axes[0], ncols=3)
     save(fig, "fig_full_depth_accuracy")
 
 
@@ -106,18 +107,20 @@ def full_depth_cost():
     records = results["records"]
     fig, (ax_mem, ax_run) = plot_style.figure(2)
 
-    adjoint = sorted(select(records, sweep="run", custom_vjp=True), key=lambda r: r["n"])
-    autodiff = sorted(select(records, sweep="run", custom_vjp=False), key=lambda r: r["n"])
-    ran = [r for r in autodiff if "bwd_run_s" in r]
-    for method, rows in (("bidiag_adjoint", adjoint), ("bidiag_autodiff", autodiff)):
-        plot_style.plot(ax_mem, [r["n"] for r in rows], [r["bytes"] / 1e9 for r in rows], method)
+    methods = ("bidiag_adjoint", "bidiag_autodiff", "arnoldi_augmented")
+    rows = {m: sorted(select(records, sweep="run", method=m), key=lambda r: r["n"]) for m in methods}
+    for method in methods:
+        plot_style.plot(ax_mem, [r["n"] for r in rows[method]], [r["bytes"] / 1e9 for r in rows[method]], method)
     limit = results["config"]["memory_limit_bytes"] / 1e9
     ax_mem.axhline(limit, **REFERENCE_LINE)
-    ax_mem.text(adjoint[-1]["n"], limit / 1.6, f"{limit:.0f} GB limit", fontsize="small", color="0.4", ha="right", va="top")
+    last_n = rows["bidiag_adjoint"][-1]["n"]
+    ax_mem.text(last_n, limit / 1.6, f"{limit:.0f} GB limit", fontsize="small", color="0.4", ha="right", va="top")
 
+    adjoint = rows["bidiag_adjoint"]
     plot_style.plot(ax_run, [r["n"] for r in adjoint], [r["fwd_run_s"] for r in adjoint], "forward")
-    plot_style.plot(ax_run, [r["n"] for r in adjoint], [r["bwd_run_s"] for r in adjoint], "bidiag_adjoint")
-    plot_style.plot(ax_run, [r["n"] for r in ran], [r["bwd_run_s"] for r in ran], "bidiag_autodiff")
+    for method in methods:
+        ran = [r for r in rows[method] if "bwd_run_s" in r]
+        plot_style.plot(ax_run, [r["n"] for r in ran], [r["bwd_run_s"] for r in ran], method)
 
     ax_mem.set_title("Memory of value and gradient")
     ax_mem.set_ylabel("Memory (GB)")
@@ -126,7 +129,7 @@ def full_depth_cost():
     for ax in (ax_mem, ax_run):
         ax.set_yscale("log")
         ax.set_xlabel(r"Matrix size $n$ (depth $k = n$)")
-    plot_style.figure_legend(fig, ax_run, ncols=3)
+    plot_style.figure_legend(fig, ax_run, ncols=4)
     save(fig, "fig_full_depth_cost")
 
 
@@ -156,7 +159,7 @@ def precision_sweep():
     mark_failure_ceiling(axes[0], 10.0 ** min(r["log10_kappa"] for r in select(results["records"], sweep="kappa")))
     axes[1].axhline(FAILURE_CEILING, **REFERENCE_LINE)
     axes[0].set_ylabel("Relative gradient error")
-    plot_style.figure_legend(fig, axes[0], ncols=4)
+    plot_style.figure_legend(fig, axes[0], ncols=2)
     save(fig, "fig_precision_sweep")
 
 
@@ -211,7 +214,8 @@ def table_suitesparse():
     lines = [
         r"\begin{tabular}{llrrr}",
         r"\toprule",
-        r"Matrix & Method & Memory (GB) & Time (s) & Gradient error \\",
+        r"Matrix & Method & Memory & Time & Gradient \\",
+        r" & & (GB) & (s) & error \\",
         r"\midrule",
     ]
     for i, info in enumerate(results["matrices"]):

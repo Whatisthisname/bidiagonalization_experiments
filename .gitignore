@@ -49,3 +49,13 @@ data
 .mtc
 build/
 logs/
+.scratch
+ct_bilevel
+ct_design
+ct3d_bilevel
+heat_geometry
+laplace_redteam
+jlens_gk
+reports
+rnf_gk
+GLOSSARY.md

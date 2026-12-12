@@ -44,8 +44,8 @@ METHODS = {
         "markerfacecolor": "white",
         "linestyle": "--",
     },
-    "lanczos_gram": {"label": r"Lanczos adjoint on $A^\top A$", "color": "#d62728", "marker": "^"},
-    "arnoldi_augmented": {"label": "Arnoldi adjoint, augmented", "color": "#2ca02c", "marker": "v"},
+    "lanczos_gram": {"label": r"Lanczos adjoint on $A^\top A$ (reproj.)", "color": "#d62728", "marker": "^"},
+    "arnoldi_augmented": {"label": "Arnoldi adjoint, augmented (reproj.)", "color": "#2ca02c", "marker": "v"},
 }
 
 

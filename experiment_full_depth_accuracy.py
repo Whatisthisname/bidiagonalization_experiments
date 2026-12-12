@@ -11,6 +11,10 @@ identity. We report the RMS deviation of that Jacobian from the identity
 - reprojection: random normal n x (n/2) matrices, k = n/2, float32, adjoint
   with and without the reprojection step in the backward pass.
 
+The normal and toeplitz experiments also run augmented Arnoldi: 2k Arnoldi
+steps on [[0, A], [A^T, 0]] with the Arnoldi adjoint of matfree, from which
+L, B, R are read off.
+
 Results go to results/full_depth_accuracy.json; `plot_figures.py` draws them.
 
 Usage:
@@ -25,10 +29,17 @@ import jax
 import jax.flatten_util
 import jax.numpy as jnp
 import tqdm
+from matfree import decomp
 
 from algo_bidiag import bidiagonalize
 
-GRADIENT_METHODS = ("bidiag_autodiff_noreortho", "bidiag_autodiff", "bidiag_adjoint_noreproj", "bidiag_adjoint")
+GRADIENT_METHODS = (
+    "bidiag_autodiff_noreortho",
+    "bidiag_autodiff",
+    "bidiag_adjoint_noreproj",
+    "bidiag_adjoint",
+    "arnoldi_augmented",
+)
 EXPERIMENTS = {
     "normal": {
         "matrix": "normal",
@@ -87,6 +98,22 @@ def make_matrix(name, n):
     raise ValueError(name)
 
 
+def augmented_arnoldi_LBR(k, v, a):
+    """L, B, R from 2k Arnoldi steps on [[0, a], [a^T, 0]], with alpha and beta from the averaged off-diagonals."""
+    n_rows = a.shape[0]
+
+    def matvec_aug(x, a):
+        return jnp.concatenate([a @ x[n_rows:], a.T @ x[:n_rows]])
+
+    out = decomp.hessenberg(2 * k, reortho="full", custom_vjp=True)(
+        matvec_aug, jnp.concatenate([jnp.zeros(n_rows, v.dtype), v]), a
+    )
+    Q, H = out.Q_tall.T, out.J_small
+    offdiag = (jnp.diag(H, k=1) + jnp.diag(H, k=-1)) / 2
+    B = jnp.diag(offdiag[::2]) + jnp.diag(offdiag[1::2], k=1)
+    return Q[:n_rows, 1::2], B, Q[n_rows:, ::2]
+
+
 def error(experiment, method, n):
     cfg = EXPERIMENTS[experiment]
     dtype = jnp.dtype(cfg["dtype"])
@@ -94,12 +121,21 @@ def error(experiment, method, n):
     A = make_matrix(cfg["matrix"], n)[:, :width].astype(dtype)
     v = jax.random.normal(KEY_V, shape=(width,)).astype(dtype)
     flat, unflatten = jax.flatten_util.ravel_pytree(A)
-    bd = bidiagonalize(num_matvecs=width, **METHOD_FLAGS[method])
 
-    @jax.jit
-    def reconstruct(x):
-        out = bd(lambda u, a: a @ u, v, unflatten(x))
-        return (out.L @ out.B @ out.R.T).ravel()
+    if method == "arnoldi_augmented":
+
+        @jax.jit
+        def reconstruct(x):
+            L, B, R = augmented_arnoldi_LBR(width, v, unflatten(x))
+            return (L @ B @ R.T).ravel()
+
+    else:
+        bd = bidiagonalize(num_matvecs=width, **METHOD_FLAGS[method])
+
+        @jax.jit
+        def reconstruct(x):
+            out = bd(lambda u, a: a @ u, v, unflatten(x))
+            return (out.L @ out.B @ out.R.T).ravel()
 
     if cfg["metric"] == "reconstruction":
         diff = flat - reconstruct(flat)

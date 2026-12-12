@@ -4,10 +4,12 @@ Two sweeps, both with the reorthogonalized forward pass and a random linear
 functional of all outputs (L, R, B, residual, c) as the loss:
 
 - compile: diagonal 950 x 950 operator (matvec v * d), against depth k;
-- run time: dense random normal n x n matrices at full depth k = n, against n.
+- run time: dense random normal n x n matrices at full depth k = n, against n,
+  also for augmented Arnoldi (2k Arnoldi steps on [[0, A], [A^T, 0]] with the
+  Arnoldi adjoint of matfree, from which L, R, B, r, c are read off).
 
 The backward pass is the VJP of the bidiagonalization, compiled separately from
-the forward pass. Autodiff is skipped where XLA's compiled buffer assignment
+the forward pass. Programs are skipped where XLA's compiled buffer assignment
 for value-and-gradient exceeds MEMORY_LIMIT_BYTES.
 
 Results go to results/full_depth_cost.json; `plot_figures.py` draws them.
@@ -25,6 +27,7 @@ import jax
 import jax.flatten_util
 import jax.numpy as jnp
 import numpy as np
+from matfree import decomp
 
 from algo_bidiag import bidiagonalize
 
@@ -67,13 +70,39 @@ def median_seconds(fn, *args):
     return float(np.median(times))
 
 
-def measure(matrix, n, k, custom_vjp):
+def augmented_arnoldi(k):
+    """(L, R, B, r, c) from 2k Arnoldi steps on [[0, A], [A^T, 0]], for dense A."""
+    hs = decomp.hessenberg(2 * k, reortho="full", custom_vjp=True)
+
+    def run(v, a):
+        n_rows = a.shape[0]
+
+        def matvec_aug(x, a):
+            return jnp.concatenate([a @ x[n_rows:], a.T @ x[:n_rows]])
+
+        out = hs(matvec_aug, jnp.concatenate([jnp.zeros(n_rows, v.dtype), v]), a)
+        Q, H = out.Q_tall.T, out.J_small
+        offdiag = (jnp.diag(H, k=1) + jnp.diag(H, k=-1)) / 2
+        B = jnp.diag(offdiag[::2]) + jnp.diag(offdiag[1::2], k=1)
+        return Q[:n_rows, 1::2], Q[n_rows:, ::2], B, out.residual[n_rows:], out.init_length_inv
+
+    return run
+
+
+def measure(matrix, n, k, method):
     """Compile and run times of the forward pass and of its VJP."""
     matvec, params, v = make_problem(matrix, n)
-    bd = bidiagonalize(num_matvecs=k, custom_vjp=custom_vjp)
+    if method == "arnoldi_augmented":
+        aug = augmented_arnoldi(k)
 
-    def forward(p):
-        return bd(matvec, v, p)
+        def forward(p):
+            return aug(v, p)
+
+    else:
+        bd = bidiagonalize(num_matvecs=k, custom_vjp=method == "bidiag_adjoint")
+
+        def forward(p):
+            return bd(matvec, v, p)
 
     def forward_flat(p):
         return jax.flatten_util.ravel_pytree(forward(p))[0]
@@ -85,7 +114,7 @@ def measure(matrix, n, k, custom_vjp):
         return jnp.vdot(forward_flat(p), cotangent_flat)
 
     nbytes = compiled_bytes(jax.jit(jax.value_and_grad(loss)).lower(params).compile())
-    record = {"matrix": matrix, "n": n, "depth": k, "custom_vjp": custom_vjp, "bytes": nbytes}
+    record = {"matrix": matrix, "n": n, "depth": k, "method": method, "bytes": nbytes}
     if nbytes > MEMORY_LIMIT_BYTES:
         return record
 
@@ -102,20 +131,19 @@ def measure(matrix, n, k, custom_vjp):
 def log(record):
     keys = ("fwd_compile_s", "fwd_run_s", "bwd_compile_s", "bwd_run_s")
     timing = "  ".join(f"{key}={record[key]:.3f}" if key in record else f"{key}=-" for key in keys)
-    method = "adjoint " if record["custom_vjp"] else "autodiff"
-    print(f"{record['matrix']:8s} n={record['n']:5d} k={record['depth']:5d} {method} "
+    print(f"{record['matrix']:8s} n={record['n']:5d} k={record['depth']:5d} {record['method']:17s} "
           f"{record['bytes'] / 1e9:7.2f} GB  {timing}", flush=True)
 
 
 def main():
     records = []
     for k in COMPILE_DEPTHS:
-        for custom_vjp in (True, False):
-            records.append(dict(measure("diagonal", COMPILE_SIZE, k, custom_vjp), sweep="compile"))
+        for method in ("bidiag_adjoint", "bidiag_autodiff"):
+            records.append(dict(measure("diagonal", COMPILE_SIZE, k, method), sweep="compile"))
             log(records[-1])
     for n in RUN_SIZES:
-        for custom_vjp in (True, False):
-            records.append(dict(measure("normal", n, n, custom_vjp), sweep="run"))
+        for method in ("bidiag_adjoint", "bidiag_autodiff", "arnoldi_augmented"):
+            records.append(dict(measure("normal", n, n, method), sweep="run"))
             log(records[-1])
         jax.clear_caches()
 
