@@ -67,7 +67,7 @@ def full_depth_accuracy():
             plot_style.plot(ax, [r["n"] for r in rows], clip_failures([r["error"] for r in rows]), method, **style)
         ax.set_yscale("log")
         ax.set_title(title)
-        ax.set_xlabel(r"Matrix size $n$ (depth $k = n$)")
+        ax.set_xlabel(r"Matrix size $n$ (depth $K = n$)")
     mark_failure_ceiling(axes[0], experiments["normal"]["ns"][0])
     axes[1].axhline(FAILURE_CEILING, **REFERENCE_LINE)
     axes[0].set_ylabel("Gradient error")
@@ -86,10 +86,10 @@ def reorthogonalization():
         rows = select(results["records"], experiment="reprojection", method=method)
         plot_style.plot(ax_bwd, [r["n"] for r in rows], [r["error"] for r in rows], method)
     ax_fwd.set_title("Forward pass, Toeplitz, float32")
-    ax_fwd.set_xlabel(r"Matrix size $n$ (depth $k = n$)")
+    ax_fwd.set_xlabel(r"Matrix size $n$ (depth $K = n$)")
     ax_fwd.set_ylabel("Reconstruction error")
     ax_bwd.set_title(r"Adjoint, random normal $n \times n/2$, float32")
-    ax_bwd.set_xlabel(r"Matrix size $n$ (depth $k = n/2$)")
+    ax_bwd.set_xlabel(r"Matrix size $n$ (depth $K = n/2$)")
     ax_bwd.set_ylabel("Gradient error")
     for ax, loc in ((ax_fwd, "center right"), (ax_bwd, "upper left")):
         ax.set_yscale("log")
@@ -128,7 +128,7 @@ def full_depth_cost():
     ax_run.set_ylabel("Time per pass (s)")
     for ax in (ax_mem, ax_run):
         ax.set_yscale("log")
-        ax.set_xlabel(r"Matrix size $n$ (depth $k = n$)")
+        ax.set_xlabel(r"Matrix size $n$ (depth $K = n$)")
     plot_style.figure_legend(fig, ax_run, ncols=4)
     save(fig, "fig_full_depth_cost")
 
@@ -138,8 +138,8 @@ def precision_sweep():
     results = load("precision_sweep")
     cfg = results["config"]
     panels = (
-        ("kappa", "log10_kappa", r"Condition number $\kappa(A)$", rf"Depth $k = {cfg['kappa_sweep_depth']}$"),
-        ("depth", "depth", r"Krylov depth $k$", rf"$\kappa(A) = 10^{{{cfg['depth_sweep_log10_kappa']:.0f}}}$"),
+        ("kappa", "log10_kappa", r"Condition number $\kappa(A)$", rf"Depth $K = {cfg['kappa_sweep_depth']}$"),
+        ("depth", "depth", r"Krylov depth $K$", rf"$\kappa(A) = 10^{{{cfg['depth_sweep_log10_kappa']:.0f}}}$"),
     )
     fig, axes = plot_style.figure(2, sharey=True)
     for ax, (sweep, key, xlabel, title) in zip(axes, panels):
@@ -184,7 +184,7 @@ def partial_depth_cost():
     for ax in (ax_mem, ax_time):
         ax.set_xscale("log", base=2)
         ax.set_yscale("log")
-        ax.set_xlabel(r"Krylov depth $k$")
+        ax.set_xlabel(r"Krylov depth $K$")
     plot_style.figure_legend(fig, ax_mem, ncols=3)
     save(fig, "fig_partial_depth_cost")
 
